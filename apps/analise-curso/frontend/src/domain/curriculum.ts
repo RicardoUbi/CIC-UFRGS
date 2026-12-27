@@ -220,8 +220,10 @@ export function countDependents(ctx: CurriculumCtx): Record<string, number> {
   return count;
 }
 
-export function computeDepth(ctx: CurriculumCtx, stats: Stats): Record<string, number> {
-  const map = discMap(ctx);
+function depthForMap(
+  map: Record<string, Disciplina>,
+  aprovSet: Set<string>,
+): Record<string, number> {
   const depth: Record<string, number> = {};
   const visiting = new Set<string>();
 
@@ -230,7 +232,7 @@ export function computeDepth(ctx: CurriculumCtx, stats: Stats): Record<string, n
     if (visiting.has(cod)) return 0;
     visiting.add(cod);
     const children = Object.entries(map)
-      .filter(([c, d]) => (d.prereq || []).includes(cod) && !stats.aprovSet.has(c))
+      .filter(([c, d]) => (d.prereq || []).includes(cod) && !aprovSet.has(c))
       .map(([c]) => c);
     if (children.length === 0) {
       depth[cod] = 1;
@@ -243,6 +245,80 @@ export function computeDepth(ctx: CurriculumCtx, stats: Stats): Record<string, n
 
   Object.keys(map).forEach(calc);
   return depth;
+}
+
+export function computeDepth(ctx: CurriculumCtx, stats: Stats): Record<string, number> {
+  return depthForMap(discMap(ctx), stats.aprovSet);
+}
+
+/**
+ * Disciplinas que importam para a formatura: todas as obrigatórias do
+ * currículo mais as eletivas que sejam pré-requisito (direto ou indireto) de
+ * alguma obrigatória. Eletivas que apenas dependem de obrigatórias ficam de
+ * fora, pois cursá-las não é necessário para se formar.
+ */
+function graduationRelevantMap(ctx: CurriculumCtx): Record<string, Disciplina> {
+  const all = discMap(ctx);
+  const relevant = new Set(Object.keys(ctx.curriculo));
+  const queue = [...relevant];
+  while (queue.length) {
+    const cod = queue.pop()!;
+    for (const prereq of all[cod]?.prereq || []) {
+      if (all[prereq] && !relevant.has(prereq)) {
+        relevant.add(prereq);
+        queue.push(prereq);
+      }
+    }
+  }
+  const map: Record<string, Disciplina> = {};
+  for (const cod of relevant) {
+    const d = all[cod];
+    if (d) map[cod] = d;
+  }
+  return map;
+}
+
+/**
+ * Cadeia mais longa de disciplinas obrigatórias (ou pré-requisitos eletivos
+ * necessários para alguma obrigatória) ainda pendentes, na ordem em que cada
+ * uma depende da anterior (início → fim). Eletivas que só dependem de
+ * obrigatórias não entram: não atrasam a formatura. Retorna `[]` se não houver
+ * disciplina pendente.
+ */
+export function computeLongestPendingChain(
+  ctx: CurriculumCtx,
+  stats: Stats,
+): string[] {
+  const map = graduationRelevantMap(ctx);
+  const depth = depthForMap(map, stats.aprovSet);
+  const start = Object.keys(map)
+    .filter((cod) => !stats.aprovSet.has(cod) && !stats.matrSet.has(cod))
+    .sort((a, b) => (depth[b] || 1) - (depth[a] || 1) || a.localeCompare(b))[0];
+  if (!start) return [];
+
+  const chain = [start];
+  const visited = new Set(chain);
+  let current = start;
+  let currentDepth = depth[start] || 1;
+
+  while (currentDepth > 1) {
+    const next = Object.keys(map)
+      .filter(
+        (cod) =>
+          !stats.aprovSet.has(cod) &&
+          !visited.has(cod) &&
+          (map[cod].prereq || []).includes(current) &&
+          (depth[cod] || 1) === currentDepth - 1,
+      )
+      .sort((a, b) => a.localeCompare(b))[0];
+    if (!next) break;
+    chain.push(next);
+    visited.add(next);
+    current = next;
+    currentDepth -= 1;
+  }
+
+  return chain;
 }
 
 export type DiscStatus = 'aprovada' | 'liberada' | 'matriculada' | 'reprovada' | 'pendente';

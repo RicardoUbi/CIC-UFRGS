@@ -1,5 +1,10 @@
 import type { CurriculumCtx, Stats } from './curriculum';
-import { computeDepth, countDependents, discMap, listLiberadas } from './curriculum';
+import {
+  computeLongestPendingChain,
+  countDependents,
+  discMap,
+  listLiberadas,
+} from './curriculum';
 
 export type AlertType = 'info' | 'warn' | 'ok' | 'danger';
 
@@ -32,7 +37,6 @@ export function buildAnalysis(ctx: CurriculumCtx, stats: Stats): AnalysisAlert[]
   const alerts: AnalysisAlert[] = [];
   const map = discMap(ctx);
   const deps = countDependents(ctx);
-  const depth = computeDepth(ctx, stats);
 
   // 1. Reprovações que bloqueiam outras
   for (const cod of stats.reprSet) {
@@ -92,22 +96,24 @@ export function buildAnalysis(ctx: CurriculumCtx, stats: Stats): AnalysisAlert[]
     alerts.push({ type: 'ok', icon: 'check', parts });
   }
 
-  // 5. Cadeia mais longa ainda pendente
-  const pendentes = Object.entries(ctx.curriculo)
-    .filter(([cod]) => !stats.aprovSet.has(cod) && !stats.matrSet.has(cod))
-    .map(([cod]) => ({ cod, deep: depth[cod] || 1 }))
-    .sort((a, b2) => b2.deep - a.deep);
-
-  if (pendentes[0] && pendentes[0].deep >= 4) {
-    alerts.push({
-      type: 'info',
-      icon: 'chain',
-      parts: [
-        t('A cadeia mais longa ainda pendente tem '),
-        b(`${pendentes[0].deep} níveis`),
-        t('. Atrasos nessa cadeia atrasam a formatura.'),
-      ],
+  // 5. Cadeia mais longa ainda pendente (com o caminho completo)
+  const chain = computeLongestPendingChain(ctx, stats);
+  if (chain.length >= 4) {
+    const parts: AlertPart[] = [
+      t('A cadeia mais longa ainda pendente tem '),
+      b(`${chain.length} disciplinas em sequência`),
+      t(': '),
+    ];
+    chain.forEach((cod, index) => {
+      if (index > 0) parts.push(t(' → '));
+      parts.push(link(cod));
     });
+    parts.push(
+      t('. Cada uma depende da anterior, então são necessários pelo menos '),
+      b(`${chain.length} semestres`),
+      t(' para concluí-la; atrasos nessa cadeia adiam a formatura.'),
+    );
+    alerts.push({ type: 'info', icon: 'chain', parts });
   }
 
   // 6. Foco recomendado

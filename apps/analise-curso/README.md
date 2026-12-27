@@ -8,7 +8,7 @@ O login usa o **cartão UFRGS** (que identifica o perfil) e uma **senha escolhid
 
 ```
 frontend/   React 19 + Vite + TypeScript + Mantine + lucide-react (SPA)
-docs/       contrato da API e modelo de dados
+docs/       contrato da API
 ```
 
 O frontend só conhece a URL da API configurada em `VITE_API_URL` (veja `frontend/.env.example`).
@@ -48,6 +48,27 @@ Abra `http://localhost:5173`. A porta padrão do Vite é `5173`.
 - **Tema visual e componentes**: interface construída com componentes Mantine (`@mantine/core`, `@mantine/hooks`, `@mantine/notifications`, `@mantine/spotlight`) — botões, campos, selects, chips/badges, alertas, cards, modais, abas, agenda e estados — sobre a paleta azul (#006bb0, #007bff e #0848ca) em temas claro e escuro; ícones SVG da biblioteca Lucide (`lucide-react`) em toda a interface, com ícones decorativos marcados com `aria-hidden`. O CSS próprio permanece como camada de identidade visual e layout responsivo, com navegação inferior no celular (Visão Geral, Plano, Agenda, Cadeiras, Guia).
 - **Busca global e acessibilidade**: atalho `Ctrl+K` (ou ícone de busca) abre o Spotlight com telas e disciplinas; diálogos usam Mantine `Modal` com foco/rolagem e nomes acessíveis (`aria-label`); botões e campos têm rótulos/títulos em português.
 - **Perfil/Configurações**: editar nome do aluno, semestre atual e créditos por semestre (padrão do plano). Os dados do curso (nome, universidade e totais de créditos obrigatórios/eletivos/complementares) são definidos pelo servidor e exibidos apenas como consulta.
+
+## Limitações conhecidas e trabalho futuro
+
+### Oferta de disciplinas por semestre do ano
+
+O modelo de dados atual **não registra em quais semestres do ano cada disciplina é ofertada**. Na maior parte dos casos a disciplina é ofertada nos dois semestres (1º e 2º), mas existem exceções: algumas são ofertadas somente no 1º semestre do ano e outras somente no 2º (podendo variar também por ano/ênfase). Hoje todas as análises tratam uma disciplina pendente como potencialmente cursável em qualquer semestre, desde que pré-requisitos e gates de crédito estejam cumpridos.
+
+Isso afeta principalmente:
+
+- **Plano de Estudos** (`frontend/src/domain/plan.ts`): a simulação organiza as disciplinas por créditos, pré-requisitos e gates, mas não verifica se a disciplina é ofertada naquele semestre; pode colocá-la em um semestre em que ela não é oferecida.
+- **Estimativa de formatura** (`estimateGraduation` em `frontend/src/domain/curriculum.ts`): usa apenas a média de créditos por semestre e ignora as janelas de oferta, podendo subestimar o tempo até a formatura.
+- **Cadeia mais longa ainda pendente** (`computeLongestPendingChain` em `frontend/src/domain/curriculum.ts` e alerta em `frontend/src/domain/analysis.ts`): cada nível é contado como um semestre consecutivo; se uma disciplina intermediária só for ofertada em um dos semestres do ano, a cadeia pode levar mais semestres do que o número de níveis. O texto “pelo menos N semestres” pressupõe oferta nos dois semestres. O alerta só aparece para cadeias com 4 ou mais disciplinas — um limiar empírico para evitar ruído, que também pode ser revisto quando a oferta for considerada.
+- **Liberadas para cursar e cadeiras críticas**: a elegibilidade considera pré-requisitos e créditos, sem distinguir se a disciplina será ofertada no próximo semestre.
+
+Trabalho futuro sugerido:
+
+1. Adicionar aos dados da disciplina um campo de oferta (ex.: `oferta: 'ambos' | 'primeiro' | 'segundo'` ou uma lista de semestres do ano), preenchido no cadastro/importação dos dados do curso e exposto no contrato da API (`frontend/src/api/types.ts`).
+2. Fazer `buildPlan` pular semestres em que a disciplina não é ofertada, levando em conta o semestre atual do perfil.
+3. Ajustar `computeLongestPendingChain` e o alerta para calcular os semestres reais (incluindo esperas por oferta) ou deixar explícito que é uma estimativa mínima supondo oferta nos dois semestres.
+4. Atualizar `estimateGraduation` e a elegibilidade para considerar a oferta, exibindo a informação no card/modal da disciplina (ex.: chip “Oferta: 1º semestre”).
+5. Cobrir com testes de domínio os cenários de disciplinas ofertadas só no 1º semestre, só no 2º e nos dois semestres.
 
 ## Testes e build
 

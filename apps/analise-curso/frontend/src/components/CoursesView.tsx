@@ -1,6 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Badge, Box, Paper, Text, TextInput, Title, UnstyledButton } from '@mantine/core';
-import { Check, Hourglass, Lock, Pin, Search, Target, X, type LucideIcon } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  Hourglass,
+  Lock,
+  Pin,
+  Search,
+  Target,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import type { CurriculumCtx, Stats } from '../domain/curriculum';
 import {
   countDependents,
@@ -231,9 +241,42 @@ function CourseCard({
   );
 }
 
+const COLLAPSED_STAGES_KEY = 'analise-curso:cadeiras-colapsadas:';
+
+function loadCollapsedStages(perfilId: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(COLLAPSED_STAGES_KEY + perfilId);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((id): id is string => typeof id === 'string'));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveCollapsedStages(perfilId: string, ids: Set<string>): void {
+  try {
+    localStorage.setItem(COLLAPSED_STAGES_KEY + perfilId, JSON.stringify([...ids]));
+  } catch {
+    // localStorage indisponível: o estado de recolhimento vale só para esta sessão.
+  }
+}
+
 export function CoursesView({ ctx, stats, onOpenDiscipline }: CoursesViewProps) {
   const [filter, setFilter] = useState<FilterId>('all');
   const [search, setSearch] = useState('');
+  const perfilId = ctx.perfil.id;
+  const [collapsedByPerfil, setCollapsedByPerfil] = useState<Record<string, Set<string>>>({});
+  const collapsedStages = collapsedByPerfil[perfilId] ?? loadCollapsedStages(perfilId);
+
+  function toggleStage(id: string) {
+    const next = new Set(collapsedStages);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setCollapsedByPerfil((prev) => ({ ...prev, [perfilId]: next }));
+    saveCollapsedStages(perfilId, next);
+  }
 
   const items = useMemo<CourseItem[]>(() => {
     const map = discMap(ctx);
@@ -290,6 +333,7 @@ export function CoursesView({ ctx, stats, onOpenDiscipline }: CoursesViewProps) 
 
   const grupos = useMemo(() => agruparCadeiras(ctx, filtered), [ctx, filtered]);
   const nextLabel = nextSemesterLabel(ctx);
+  const hasActiveFilter = filter !== 'all' || search.trim() !== '';
 
   return (
     <Box component="section" className="view active" id="view-courses">
@@ -327,22 +371,51 @@ export function CoursesView({ ctx, stats, onOpenDiscipline }: CoursesViewProps) 
           {grupos.map((grupo) => {
             const resumo = resumirEtapa(grupo.items);
             const etapaConcluida = resumo.total > 0 && resumo.concluidas === resumo.total;
+            const titleId = `stage-title-${grupo.id}`;
+            const bodyId = `stage-body-${grupo.id}`;
+            const toggleEnabled = !hasActiveFilter;
+            const expanded = toggleEnabled ? !collapsedStages.has(grupo.id) : true;
             return (
               <Paper
                 component="section"
                 key={grupo.id}
                 className={`stage-block stage-${grupo.tipo}${
                   etapaConcluida ? ' stage-concluida' : ''
-                }`}
-                aria-labelledby={`stage-title-${grupo.id}`}
+                }${expanded ? '' : ' stage-collapsed'}`}
+                aria-labelledby={titleId}
               >
-                <Box component="header" className="stage-head">
+                <Box
+                  component="header"
+                  className={`stage-head${toggleEnabled ? '' : ' stage-head-static'}`}
+                  role={toggleEnabled ? 'button' : undefined}
+                  tabIndex={toggleEnabled ? 0 : undefined}
+                  aria-expanded={toggleEnabled ? expanded : undefined}
+                  aria-controls={toggleEnabled ? bodyId : undefined}
+                  title={
+                    toggleEnabled
+                      ? expanded
+                        ? 'Recolher etapa'
+                        : 'Expandir etapa'
+                      : undefined
+                  }
+                  onClick={toggleEnabled ? () => toggleStage(grupo.id) : undefined}
+                  onKeyDown={
+                    toggleEnabled
+                      ? (event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            toggleStage(grupo.id);
+                          }
+                        }
+                      : undefined
+                  }
+                >
                   <Box className="stage-heading">
                     <span className="stage-badge" aria-hidden="true">
                       {grupo.tipo === 'etapa' ? grupo.sem : grupo.tipo === 'eletivas' ? 'E' : '—'}
                     </span>
                     <Box className="stage-title-wrap">
-                      <Title order={2} className="stage-title" id={`stage-title-${grupo.id}`}>
+                      <Title order={2} className="stage-title" id={titleId}>
                         {grupo.titulo}
                       </Title>
                       <Text component="div" className="stage-sub">
@@ -351,10 +424,22 @@ export function CoursesView({ ctx, stats, onOpenDiscipline }: CoursesViewProps) 
                     </Box>
                   </Box>
                   <Box className="stage-meta">
-                    <Badge className="chip cred" variant="light" color="ufrgs" radius="sm">
+                    <Badge
+                      className="chip cred"
+                      variant="light"
+                      color="ufrgs"
+                      radius="sm"
+                      title={`${resumo.creditos} crédito(s) no total desta etapa`}
+                    >
                       {resumo.creditos} cr
                     </Badge>
-                    <Badge className="chip sem" variant="light" color="gray" radius="sm">
+                    <Badge
+                      className="chip sem"
+                      variant="light"
+                      color="gray"
+                      radius="sm"
+                      title={`${resumo.total} disciplina(s) nesta etapa`}
+                    >
                       {resumo.total} disciplina{resumo.total === 1 ? '' : 's'}
                     </Badge>
                     {resumo.concluidas ? (
@@ -380,16 +465,21 @@ export function CoursesView({ ctx, stats, onOpenDiscipline }: CoursesViewProps) 
                       </Badge>
                     ) : null}
                   </Box>
+                  {toggleEnabled ? (
+                    <ChevronDown className="stage-chevron" size={18} aria-hidden="true" />
+                  ) : null}
                 </Box>
-                <Box className="courses-grid">
-                  {grupo.items.map((it) => (
-                    <CourseCard
-                      key={it.cod}
-                      item={it}
-                      nextLabel={nextLabel}
-                      onOpenDiscipline={onOpenDiscipline}
-                    />
-                  ))}
+                <Box id={bodyId} className="stage-body" hidden={!expanded}>
+                  <Box className="courses-grid">
+                    {grupo.items.map((it) => (
+                      <CourseCard
+                        key={it.cod}
+                        item={it}
+                        nextLabel={nextLabel}
+                        onOpenDiscipline={onOpenDiscipline}
+                      />
+                    ))}
+                  </Box>
                 </Box>
               </Paper>
             );

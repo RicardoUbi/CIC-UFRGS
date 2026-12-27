@@ -30,6 +30,7 @@ import { agruparCadeiras, flagsCadeira, resumirEtapa } from './courses';
 import type { CurriculumCtx } from './curriculum';
 import {
   computeDepth,
+  computeLongestPendingChain,
   countDependents,
   credMinOk,
   estimateGraduation,
@@ -210,6 +211,16 @@ describe('dependents, depth and resolve', () => {
     expect(depth.C).toBe(1);
     expect(depth.B).toBe(2);
     expect(depth.A).toBe(3);
+    expect(computeLongestPendingChain(ctx, stats)).toEqual(['A', 'B', 'C']);
+
+    // Disciplina aprovada sai da cadeia (e deixa de ser dependente).
+    const aprovandoB = getStats(
+      makeCtx({
+        historico: [hist({ cod: 'B', status: 'aprovada', conceito: 'A', cred: 4 })],
+      }),
+    );
+    expect(computeLongestPendingChain(ctx, aprovandoB)).not.toContain('B');
+    expect(computeLongestPendingChain(ctx, aprovandoB)[0]).not.toBe('B');
   });
 
   it('resolves history codes outside the curriculum as extra', () => {
@@ -532,6 +543,69 @@ describe('analysis alerts', () => {
     expect(est.semestresRestantes).toBe(1);
     expect(est.label).toBe('2027/1');
     expect(est.credPerSem).toBe(20);
+  });
+
+  it('names the full longest pending chain in the analysis alert', () => {
+    const ctx = makeCtx({
+      curriculo: {
+        A: disc({ nome: 'Base', cred: 4 }),
+        B: disc({ nome: 'Dependente 1', cred: 4, prereq: ['A'], sem: 2 }),
+        C: disc({ nome: 'Dependente 2', cred: 4, prereq: ['B'], sem: 3 }),
+        F: disc({ nome: 'Dependente 3', cred: 4, prereq: ['C'], sem: 5 }),
+      },
+      // Eletiva que depende da última obrigatória não pode alongar a cadeia.
+      eletivas: {
+        OPT: disc({ nome: 'Eletiva', cred: 4, prereq: ['F'], tipo: 'eletiva', sem: null }),
+      },
+    });
+    const stats = getStats(ctx);
+    expect(computeLongestPendingChain(ctx, stats)).toEqual(['A', 'B', 'C', 'F']);
+
+    const alerts = buildAnalysis(ctx, stats);
+    const chainAlert = alerts.find((alert) => alert.icon === 'chain');
+    expect(chainAlert).toBeTruthy();
+    const text = chainAlert!.parts
+      .map((part) => ('text' in part ? part.text : part.strong))
+      .join('');
+    expect(text).toContain('4 disciplinas em sequência');
+    expect(text).toContain('A → B → C → F');
+    expect(text).toContain('Cada uma depende da anterior');
+    expect(text).toContain('pelo menos 4 semestres');
+    const linked = chainAlert!.parts.flatMap((part) =>
+      'cod' in part && part.cod ? [part.cod] : [],
+    );
+    expect(linked).toEqual(['A', 'B', 'C', 'F']);
+  });
+
+  it('does not count an elective leaf as part of the mandatory pending chain', () => {
+    const ctx = makeCtx({
+      curriculo: {
+        A: disc({ nome: 'Base', cred: 4 }),
+        B: disc({ nome: 'Dependente 1', cred: 4, prereq: ['A'], sem: 2 }),
+        C: disc({ nome: 'Dependente 2', cred: 4, prereq: ['B'], sem: 3 }),
+      },
+      eletivas: {
+        OPT: disc({ nome: 'Eletiva dependente', cred: 4, prereq: ['C'], tipo: 'eletiva', sem: null }),
+      },
+    });
+    const stats = getStats(ctx);
+    expect(computeLongestPendingChain(ctx, stats)).toEqual(['A', 'B', 'C']);
+    expect(buildAnalysis(ctx, stats).some((alert) => alert.icon === 'chain')).toBe(false);
+  });
+
+  it('keeps elective prerequisites required by a mandatory course in the chain', () => {
+    const ctx = makeCtx({
+      curriculo: {
+        A: disc({ nome: 'Base', cred: 4 }),
+        B: disc({ nome: 'Dependente 1', cred: 4, prereq: ['A'], sem: 2 }),
+        C: disc({ nome: 'Obrigatória que exige eletiva', cred: 4, prereq: ['OPT'], sem: 4 }),
+      },
+      eletivas: {
+        OPT: disc({ nome: 'Pré-requisito eletivo', cred: 4, prereq: ['B'], tipo: 'eletiva', sem: null }),
+      },
+    });
+    const stats = getStats(ctx);
+    expect(computeLongestPendingChain(ctx, stats)).toEqual(['A', 'B', 'OPT', 'C']);
   });
 
   it('estimates graduation discounting current credits and handles empty totals', () => {
