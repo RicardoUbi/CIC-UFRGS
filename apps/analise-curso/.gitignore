@@ -1,0 +1,28 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.local
+
+# dados pessoais (não versionar)
+/App Organizador.xlsx
+/analise-uf - UR.html
+/*.pdf
+/Horários e Vagas por Grupo de Matrícula - CIC.html
+
+# pastas locais de desenvolvimento
+e2e/
+gas/
+mocks/
+scripts/
+
+# editores / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.suo
+*.sw?
+logs/
+*.log

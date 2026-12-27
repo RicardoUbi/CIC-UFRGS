@@ -1,0 +1,120 @@
+/* ============ TEMA ============ */
+:root,
+[data-theme="light"] {
+  --header-height: 5rem;
+  /* Header usa fundo escuro fixo; texto e ícones são sempre claros, independentes do tema. */
+  --header-bg: #006bb0;
+  --header-fg: #ffffff;
+  --header-fg-soft: rgba(255, 255, 255, 0.9);
+  --header-fg-faint: rgba(255, 255, 255, 0.8);
+  --header-hover: rgba(255, 255, 255, 0.15);
+  --header-border: rgba(255, 255, 255, 0.14);
+  --bg: #f4f7fb;
+  --bg-soft: #eaf0f7;
+  --surface: #ffffff;
+  --surface-2: #f7faff;
+  --border: #d7e2ef;
+  --border-soft: #e5ecf5;
+  --text: #17263a;
+  --text-dim: #5b6c83;
+  --text-faint: #8494a8;
+  /* Paleta principal: #006bb0 (primária), #007bff (destaque) e #0848ca (forte). */
+  --accent: #006bb0;
+  --accent-soft: rgba(0, 107, 176, 0.12);
+  --accent-strong: #0848ca;
+  --accent-strong-soft: rgba(8, 72, 202, 0.12);
+  --green: #80b538;
+  --green-ink: #0062c4;
+  --green-soft: rgba(0, 123, 255, 0.13);
+  --primary-gradient: linear-gradient(135deg, #007bff 0%, #006bb0 48%, #0848ca 100%);
+  --primary-gradient-btn: linear-gradient(135deg, #006bb0 0%, #0848ca 100%);
+  --yellow: #fcb900;
+  --yellow-soft: rgba(168, 131, 50, 0.12);
+  --red: #D90A14;
+  --red-soft: rgba(160, 74, 62, 0.1);
+  --purple: #6e5a7a;
+  --purple-soft: rgba(110, 90, 122, 0.1);
+  --stage-bg: rgba(0, 107, 176, 0.045);
+  --stage-bg-2: rgba(8, 72, 202, 0.035);
+  --stage-border: rgba(0, 107, 176, 0.18);
+  --stage-head-bg: rgba(0, 107, 176, 0.08);
+  --stage-elect-bg: rgba(8, 72, 202, 0.055);
+  --stage-elect-border: rgba(8, 72, 202, 0.28);
+  --stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 14px rgba(8, 72, 202, 0.05);
+  --stage-done-border: var(--green);
+  --stage-done-bg: rgba(255, 255, 255, 0.94);
+  --stage-done-bg-2: rgba(247, 250, 255, 0.82);
+  --stage-done-head-bg: rgba(255, 255, 255, 0.78);
+  --stage-done-badge: linear-gradient(135deg, #8ec242 0%, #659522 100%);
+  --stage-done-ink: #4d7a15;
+  --stage-done-chip-bg: rgba(128, 181, 56, 0.16);
+  --stage-done-chip-border: rgba(128, 181, 56, 0.5);
+  --stage-done-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(8, 40, 90, 0.08);
+  --shadow: 0 1px 3px rgba(8, 40, 90, 0.08);
+}
+
+[data-theme="dark"] {
+  --bg: #0d1420;
+  --bg-soft: #121c2c;
+  --surface: #152136;
+  --surface-2: #1b2a42;
+  --border: #2a3d5a;
+  --border-soft: #20334f;
+  --text: #e7eef9;
+  --text-dim: #a0b2cb;
+  --text-faint: #7086a4;
+  --accent: #4da3ff;
+  --accent-soft: rgba(77, 163, 255, 0.16);
+  --accent-strong: #7fb0ff;
+  --accent-strong-soft: rgba(77, 163, 255, 0.14);
+  --green: #5aaeff;
+  --green-ink: #7cc0ff;
+  --green-soft: rgba(90, 174, 255, 0.18);
+  --primary-gradient: linear-gradient(135deg, #007bff 0%, #006bb0 48%, #0848ca 100%);
+  --primary-gradient-btn: linear-gradient(135deg, #006bb0 0%, #0848ca 100%);
+  --yellow: #d0b070;
+  --yellow-soft: rgba(208, 176, 112, 0.12);
+  --red: #c88a80;
+  --red-soft: rgba(200, 138, 128, 0.12);
+  --purple: #b0a0bc;
+  --purple-soft: rgba(176, 160, 188, 0.1);
+  --stage-bg: rgba(77, 163, 255, 0.05);
+  --stage-bg-2: rgba(8, 72, 202, 0.14);
+  --stage-border: rgba(77, 163, 255, 0.2);
+  --stage-head-bg: rgba(77, 163, 255, 0.1);
+  --stage-elect-bg: rgba(77, 163, 255, 0.07);
+  --stage-elect-border: rgba(127, 176, 255, 0.35);
+  --stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 14px rgba(0, 0, 0, 0.18);
+  --stage-done-border: #8fd35a;
+  --stage-done-bg: rgba(21, 33, 54, 0.92);
+  --stage-done-bg-2: rgba(18, 28, 44, 0.82);
+  --stage-done-head-bg: rgba(255, 255, 255, 0.04);
+  --stage-done-badge: linear-gradient(135deg, #8ecb52 0%, #5a8f26 100%);
+  --stage-done-ink: #a6de6f;
+  --stage-done-chip-bg: rgba(143, 211, 90, 0.16);
+  --stage-done-chip-border: rgba(143, 211, 90, 0.42);
+  --stage-done-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 18px rgba(0, 0, 0, 0.22);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  font-size: 14px;
+  min-height: 100vh;
+  transition: background .2s, color .2s;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}

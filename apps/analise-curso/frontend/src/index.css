@@ -1,0 +1,17 @@
+/* Ponto de entrada dos estilos globais.
+ * Os arquivos são importados na ordem original para preservar a cascata e os
+ * seletores usados pelo app e pelos testes E2E. */
+@import './styles/theme.css';
+@import './styles/header.css';
+@import './styles/summary.css';
+@import './styles/components.css';
+@import './styles/courses.css';
+@import './styles/plan.css';
+@import './styles/modals.css';
+@import './styles/shell.css';
+@import './styles/history-backups.css';
+@import './styles/preferences.css';
+@import './styles/agenda.css';
+@import './styles/agenda-builder.css';
+@import './styles/mobile.css';
+@import './styles/mantine.css';

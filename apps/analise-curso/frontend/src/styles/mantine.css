@@ -1,0 +1,129 @@
+/* ============ MODAIS MANTINE (casca comum) ============ */
+.app-modal-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .18);
+  color: var(--text);
+}
+
+.app-modal-body {
+  padding: 20px;
+}
+
+@media (max-width: 560px) {
+  .app-modal-body {
+    padding: 16px;
+  }
+}
+
+/* ============ AJUSTES DE CONVIVÊNCIA MANTINE ============ */
+/* Os componentes Mantine usam as classes visuais do app; estes ajustes
+   neutralizam alturas/paddings padrão do Mantine onde o CSS próprio manda. */
+.mantine-Button-root.btn,
+.mantine-Button-root.btn-mini,
+.mantine-Button-root.btn-secondary {
+  height: auto;
+  min-height: 0;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.mantine-Button-root.btn .mantine-Button-inner {
+  gap: 6px;
+}
+
+.mantine-Button-root.btn-mini .mantine-Button-inner {
+  gap: 4px;
+}
+
+.mantine-Badge-root.chip,
+.mantine-Badge-root.card-badge,
+.mantine-Badge-root.modal-chip {
+  height: auto;
+  min-height: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: inherit;
+  line-height: 1.5;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.mantine-Badge-root.modal-chip {
+  font-family: ui-monospace, monospace;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: default;
+}
+
+.mantine-Badge-root.chip {
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.mantine-Badge-root.card-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.mantine-Badge-root.chip .mantine-Badge-label,
+.mantine-Badge-root.card-badge .mantine-Badge-label,
+.mantine-Badge-root.modal-chip .mantine-Badge-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.mantine-Input-input {
+  height: auto;
+  min-height: 0;
+}
+
+.form-field .mantine-Input-wrapper,
+.search .mantine-Input-wrapper {
+  width: 100%;
+}
+
+.search .mantine-Input-section {
+  color: var(--text-faint);
+}
+
+.mantine-UnstyledButton-root {
+  font-family: inherit;
+}
+
+.mantine-UnstyledButton-root.course,
+.mantine-UnstyledButton-root.disc-item,
+.mantine-UnstyledButton-root.semester-disc {
+  text-align: left;
+  width: 100%;
+}
+
+/* ============ UTILITÁRIOS DE LAYOUT ============ */
+.guide-search {
+  flex: 1 1 240px;
+}
+
+.guide-sort {
+  flex: 0 1 210px;
+}
+
+.sync-banner-text {
+  flex: 1;
+}
+
+.history-add-error {
+  grid-column: 1 / -1;
+}
+
+.pref-prof-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal-empty-note {
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}

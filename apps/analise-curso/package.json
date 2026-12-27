@@ -1,0 +1,17 @@
+{
+  "name": "analise-curriculo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm --workspace frontend run dev",
+    "dev:web": "npm --workspace frontend run dev",
+    "lint": "npm --workspace frontend run lint",
+    "test": "npm --workspace frontend run test",
+    "build": "npm --workspace frontend run build",
+    "check": "npm run lint && npm test && npm run build"
+  }
+}
